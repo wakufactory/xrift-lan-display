@@ -1,0 +1,184 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #12181e;
+  color: #e4edf2;
+  --surface: #1c252d;
+  --inset: #172027;
+  --border: #42525e;
+  --muted: #bacbd5;
+  --accent: #a6e4d7;
+}
+
+body {
+  margin: 0;
+  padding: clamp(1rem, 4vw, 3rem);
+}
+
+.card {
+  box-sizing: border-box;
+  max-width: 44rem;
+  margin-inline: auto;
+  padding: clamp(1.15rem, 4vw, 2.25rem);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+
+.viewer-card {
+  max-width: 36rem;
+}
+
+header {
+  margin-block-end: 1.5rem;
+}
+
+h1, h2, p {
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(1.35rem, 4vw, 2rem);
+}
+
+h2 {
+  font-size: 1.15rem;
+}
+
+p {
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+header p, h2 + p {
+  margin-block-start: .45rem;
+}
+
+.controls, .section-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem;
+}
+
+.controls {
+  margin-block: .5rem .85rem;
+}
+
+.capture-controls, .quality-controls {
+  margin-block: 0;
+}
+
+.section-header {
+  justify-content: space-between;
+  margin-block-end: .65rem;
+}
+
+.section-divider {
+  margin-block-start: 1.35rem;
+  padding-block-start: 1.35rem;
+  border-block-start: 1px solid var(--border);
+}
+
+button, select, input {
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  padding: .55rem .75rem;
+  border: 1px solid #627786;
+  border-radius: .4rem;
+  font: inherit;
+}
+
+button {
+  background: var(--accent);
+  color: #102720;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+.secondary {
+  background: transparent;
+  color: inherit;
+}
+
+:where(button, a, input, select, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+input {
+  flex: 1 1 14rem;
+  min-width: 0;
+  max-width: 100%;
+  background: var(--inset);
+  color: inherit;
+}
+
+input[readonly], .code, .code-input {
+  font-family: ui-monospace, monospace;
+}
+
+.code-input {
+  flex: 0 1 12rem;
+  letter-spacing: .08em;
+}
+
+#pairing-form p {
+  margin-block-end: 1rem;
+}
+
+.viewer-url {
+  display: block;
+  color: var(--accent);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.registration {
+  margin-block: 1rem;
+  padding: .9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: .55rem;
+  background: var(--inset);
+}
+
+.registration label {
+  color: var(--muted);
+  font-size: .9rem;
+}
+
+.code {
+  display: block;
+  margin-block: .3rem;
+  font-size: 1.6rem;
+  font-weight: 650;
+  letter-spacing: .08em;
+  white-space: nowrap;
+}
+
+details, .status {
+  margin-block-start: .85rem;
+  color: var(--muted);
+}
+
+.status:empty {
+  display: none;
+}
+
+summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+details[open] summary {
+  margin-block-end: .8rem;
+}
+
+#pairing-result .secondary {
+  margin-block-start: 1rem;
+}

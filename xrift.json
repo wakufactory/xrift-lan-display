@@ -1,0 +1,11 @@
+{
+  "item": {
+    "distDir": "./dist",
+    "buildCommand": "npm run build",
+    "title": "LANディスプレイ",
+    "description": "同じLANにあるMacの画面を、ペアリングした端末に表示するモニターです。",
+    "permissions": {
+      "allowedCodeRules": ["no-rtc-connection", "no-network-without-permission"]
+    }
+  }
+}

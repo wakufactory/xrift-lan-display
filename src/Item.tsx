@@ -1,0 +1,181 @@
+import { Text } from '@react-three/drei'
+import { Interactable, TextInput, usePlacementState } from '@xrift/world-components'
+import { useEffect, useId, useState, useSyncExternalStore } from 'react'
+import { MathUtils, SRGBColorSpace, VideoTexture } from 'three'
+import { isPersonalLink, receiveScreen } from './receiveScreen'
+import { DEFAULT_LAYOUT, ScreenAdjustment, type ScreenLayout } from './ScreenAdjustment'
+
+const WIDTH = 2.8
+const HEIGHT = 1.575
+const TOP_BEZEL = 0.045
+const BUTTON_HEIGHT = 0.2
+const CONTROL_BAR_HEIGHT = BUTTON_HEIGHT + 0.02
+const CONTROL_BAR_Y = -(HEIGHT + CONTROL_BAR_HEIGHT) / 2
+const SESSION_BUTTON_SCALE = 0.5
+const IDLE = 'Pair with a Mac on your LAN'
+const MOVE_STEP = 0.15
+const LAYOUT_LIMITS = { x: [-20, 20], y: [-5, 15], z: [-20, 20], size: [5, 20] } as const
+type Frame = { texture: VideoTexture; width: number; height: number }
+
+// Keep credentials in this tab's memory. XRift World Storage is readable by other players.
+let rememberedLink = ''
+const linkListeners = new Set<() => void>()
+
+function subscribeLink(listener: () => void) {
+  linkListeners.add(listener)
+  return () => { linkListeners.delete(listener) }
+}
+
+function rememberLink(value: string) {
+  if (rememberedLink === value) return
+  rememberedLink = value
+  linkListeners.forEach((listener) => listener())
+}
+
+function ButtonFace({ label, scale = 1 }: { label: string; scale?: number }) {
+  return (
+    <group scale={scale}>
+      <mesh>
+        <boxGeometry args={[0.82, BUTTON_HEIGHT, 0.03]} />
+        <meshBasicMaterial color="#a6e4d7" />
+      </mesh>
+      <Text position={[0, 0, 0.017]} fontSize={0.076} color="#102720">{label}</Text>
+    </group>
+  )
+}
+
+export function Item({ preview = false }: { preview?: boolean } = {}) {
+  const { mode } = usePlacementState()
+  const isPreview = preview || mode === 'preview'
+  const inputId = useId()
+  const personalLink = useSyncExternalStore(subscribeLink, () => rememberedLink)
+  const [pairing, setPairing] = useState('')
+  const [status, setStatus] = useState(IDLE)
+  const [frame, setFrame] = useState<Frame>()
+  const [layout, setLayout] = useState<ScreenLayout>(DEFAULT_LAYOUT)
+
+  function adjustLayout(field: keyof ScreenLayout, step: number) {
+    const [min, max] = LAYOUT_LIMITS[field]
+    setLayout((current) => ({ ...current, [field]: MathUtils.clamp(current[field] + step, min, max) }))
+  }
+
+  function connect(value: string) {
+    setStatus('Connecting to Mac…')
+    setPairing(value)
+  }
+
+  useEffect(() => {
+    if (isPreview || !pairing) return
+    const controller = new AbortController()
+    const { signal } = controller
+    const video = document.createElement('video')
+    video.muted = true
+    video.playsInline = true
+    let currentFrame: Frame | undefined
+
+    const stop = () => {
+      controller.abort()
+      video.pause()
+      video.srcObject = null
+      currentFrame?.texture.dispose()
+    }
+    const fail = (message: string) => {
+      if (signal.aborted) return
+      stop()
+      setFrame(undefined)
+      setPairing('')
+      setStatus(message)
+    }
+    const updateFrame = () => {
+      const { videoWidth: width, videoHeight: height } = video
+      if (!width || !height || video.readyState < 2) return
+      if (currentFrame?.width === width && currentFrame.height === height) return
+      currentFrame?.texture.dispose()
+      const texture = new VideoTexture(video)
+      texture.colorSpace = SRGBColorSpace
+      currentFrame = { texture, width, height }
+      setFrame(currentFrame)
+    }
+    video.addEventListener('playing', updateFrame, { signal })
+    video.addEventListener('resize', updateFrame, { signal })
+    video.addEventListener('loadeddata', updateFrame, { signal })
+    void receiveScreen(pairing, video, signal, fail)
+    return stop
+  }, [isPreview, pairing])
+
+  const visibleFrame = isPreview ? undefined : frame
+  const scale = visibleFrame ? Math.min(WIDTH / visibleFrame.width, HEIGHT / visibleFrame.height) : 1
+  const screenLayout = isPreview ? DEFAULT_LAYOUT : layout
+  const screenScale = screenLayout.size / 10
+  return (
+    <group position={[screenLayout.x * MOVE_STEP, 1.32 + screenLayout.y * MOVE_STEP, screenLayout.z * MOVE_STEP]}>
+      <group scale={screenScale}>
+        <mesh position={[0, (TOP_BEZEL - CONTROL_BAR_HEIGHT) / 2, -0.04]}>
+          <boxGeometry args={[WIDTH + 0.08, HEIGHT + TOP_BEZEL + CONTROL_BAR_HEIGHT, 0.09]} />
+          <meshBasicMaterial color="#283741" />
+        </mesh>
+        <mesh position={[0, 0, 0.01]}>
+          <planeGeometry args={[WIDTH, HEIGHT]} />
+          <meshBasicMaterial color="#0d151a" />
+        </mesh>
+        {visibleFrame ? (
+          <mesh position={[0, 0, 0.014]} scale={[visibleFrame.width * scale, visibleFrame.height * scale, 1]}>
+            <planeGeometry args={[1, 1]} />
+            <meshBasicMaterial map={visibleFrame.texture} toneMapped={false} />
+          </mesh>
+        ) : (
+          <Text position={[0, 0, 0.02]} fontSize={0.11} maxWidth={WIDTH - 0.18} textAlign="center" color="#c3d6e0">
+            {isPreview ? 'LAN Display' : status === IDLE && personalLink ? 'Connect to your Mac' : status}
+          </Text>
+        )}
+        {!isPreview && (
+          <group position={[0, CONTROL_BAR_Y, 0.03]}>
+            {pairing ? (
+              <Interactable id={inputId + '-disconnect'} interactionText="Macとの接続を終了" onInteract={() => {
+                setFrame(undefined)
+                setPairing('')
+                setStatus(IDLE)
+              }}>
+                <ButtonFace label="Disconnect" scale={SESSION_BUTTON_SCALE} />
+              </Interactable>
+            ) : personalLink ? (
+              <>
+                <group position={[-0.45, 0, 0]}>
+                  <Interactable id={inputId + '-connect'} interactionText="個人用リンクでMacに接続" onInteract={() => connect(personalLink)}>
+                    <ButtonFace label="Connect" scale={SESSION_BUTTON_SCALE} />
+                  </Interactable>
+                </group>
+                <group position={[0.45, 0, 0]}>
+                  <Interactable id={inputId + '-forget'} interactionText="タブから個人用リンクを消す" onInteract={() => {
+                    rememberLink('')
+                    setStatus(IDLE)
+                  }}>
+                    <ButtonFace label="Forget" scale={SESSION_BUTTON_SCALE} />
+                  </Interactable>
+                </group>
+              </>
+            ) : (
+              <TextInput id={inputId} maxLength={256} placeholder="MacのペアリングURL" interactionText="MacのペアリングURLを入力" onSubmit={(value) => {
+                const url = value.trim()
+                if (!url) return
+                if (isPersonalLink(url)) rememberLink(url)
+                connect(url)
+              }}>
+                <ButtonFace label="Pair" />
+              </TextInput>
+            )}
+          </group>
+        )}
+        {visibleFrame && (
+          <Text position={[WIDTH / 2 - 0.075, CONTROL_BAR_Y, 0.05]} anchorX="right" fontSize={0.064} color="#c3d6e0">
+            {visibleFrame.width} × {visibleFrame.height}
+          </Text>
+        )}
+      </group>
+      {!isPreview && (
+        <ScreenAdjustment id={inputId} handleY={HEIGHT / 2 * screenScale + 0.14}
+          layout={layout} onAdjust={adjustLayout} onReset={() => setLayout(DEFAULT_LAYOUT)} />
+      )}
+    </group>
+  )
+}
