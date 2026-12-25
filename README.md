@@ -37,6 +37,8 @@ node mac/server.mjs
 
 MacにLAN用IPv4アドレスが複数ある場合は、視聴端末と同じネットワークのIPを `--lan-ip 192.168.1.10` のように指定します。
 
+サーバーを再起動したら、送信ページでもう一度画面共有を開始します。LANアドレスとペアリングリンクが同じなら、XRiftで **Connect** を押して再接続できます。独自の証明書を使っている場合は、再起動時も同じ `--tls-cert` と `--tls-key` を指定します。
+
 ## 初回の設定
 
 1. **視聴ページを開く。** 送信Macで画面共有を始めます。視聴端末のChromeで、送信ページに表示された `https://<LAN IP>:8787/` を開きます。証明書の警告が出た場合は、[証明書の設定](#証明書の設定)を参照してください。
@@ -98,9 +100,10 @@ MacのLAN IPが変わったら、同じ `xrift_tls_dir` を使って新しいIP�
 
 | 表示とログ | 確認すること |
 | --- | --- |
-| 証明書エラー | XRiftを開いているChromeで視聴ページを直接開き、[警告から続行するか証明書を登録](#証明書の設定)してから、アイテムで再接続します。 |
+| `TLS handshake failed` と `CERTIFICATE_UNKNOWN` | XRiftを開いているブラウザで視聴ページを直接開き、[警告から続行するか証明書を登録](#証明書の設定)してから再接続します。起動ログの `Certificate SHA-256` を比較すると、再起動前と同じ証明書か確認できます。 |
 | `Invalid pairing URL` | 視聴ページの **ペアリングリンクをコピー** を使い、`#` 以降も含めて貼り付けます。古いバージョンのアイテムが開かれている場合はXRiftを再読み込みします。 |
-| `Cannot reach Mac signaling server` | 同じLANに接続しているか、LANの端末間通信が許可されているか、XRiftにローカルネットワーク権限があるかを確認します。 |
+| `Cannot reach Mac` | アイテムに表示されたURLを同じブラウザで直接開きます。証明書の警告、XRiftのローカルネットワーク権限、LANの端末間通信を確認します。 |
+| `Start screen sharing on Mac` | XRiftからMacへ到達しています。送信ページで画面共有を開始してから再接続します。 |
 | `XRift origin denied` | ターミナルの `origin` を確認します。独自のXRiftオリジンなら `--origin https://…` を指定します。 |
 | `XRift session check reached Mac` の後で停止する | XRift側のブラウザコンソールで `[XRift LAN viewer]` を確認します。 |
 | `Offer handed to Mac sender` の後で停止する | ターミナルの `Mac sender error` と、送信Macのコンソールの `[XRift LAN sender]` を確認します。 |

@@ -73,9 +73,10 @@ export async function receiveScreen(
     let url = parsePairingURL(value)
     mac = url.origin
     if (!globalThis.isSecureContext) return fail('Open XRift over HTTPS')
+    const cannotReachMac = `Cannot reach Mac. Open in this browser:\n${mac}/`
 
     if (url.pathname === '/personal') {
-      enter('resolve personal link', 'Cannot reach Mac signaling server')
+      enter('resolve personal link', cannotReachMac)
       const response = await fetch(mac + url.pathname, {
         ...macRequest,
         signal: AbortSignal.any([signal, AbortSignal.timeout(25_000)]),
@@ -93,7 +94,7 @@ export async function receiveScreen(
     }
 
     // Check HTTP and prompt for LAN access before beginning ICE gathering.
-    enter('check Mac LAN access', 'Cannot reach Mac signaling server')
+    enter('check Mac LAN access', cannotReachMac)
     const probe = await fetch(mac + url.pathname, {
       ...macRequest,
       signal: AbortSignal.any([signal, AbortSignal.timeout(25_000)]),
@@ -172,7 +173,7 @@ export async function receiveScreen(
     })
     const offerBody = await sealDescription(key, url.pathname + '/offer/' + id, offer)
 
-    enter('send offer', 'Cannot reach Mac signaling server')
+    enter('send offer', cannotReachMac)
     const sent = await request('offer', offerBody)
     if (!sent.ok) {
       const message = sent.status === 404 ? 'Pairing expired' : 'Mac refused pairing (HTTP ' + sent.status + ')'

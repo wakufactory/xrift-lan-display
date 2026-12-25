@@ -1,4 +1,4 @@
-import { randomBytes, randomInt } from 'node:crypto'
+import { randomBytes, randomInt, X509Certificate } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { createServer as createSecureServer } from 'node:https'
@@ -60,6 +60,7 @@ const senderHost = '127.0.0.1:' + port
 const senderOrigin = 'http://' + senderHost
 const lanHost = ip + ':' + port
 const lanOrigin = (tls ? 'https://' : 'http://') + lanHost
+const certificateFingerprint = generatedTls?.fingerprint ?? (tls ? new X509Certificate(tls.cert).fingerprint256 : undefined)
 
 async function readPersonalSecret() {
   const file = new URL('../.lan-display-personal-key', import.meta.url)
@@ -262,7 +263,10 @@ async function route(req, res, sender) {
 
   if (!sender && path === '/personal' && method === 'GET') {
     if (!personalKey) return reject(404, 'personal mode is disabled')
-    if (!session) return finish(res, 204)
+    if (!session) {
+      audit('XRift reached Mac but screen sharing is stopped', 204)
+      return finish(res, 204)
+    }
     audit('Encrypted personal pairing issued', 200)
     return json(res, { encrypted: session.personalEnvelope })
   }
@@ -328,7 +332,10 @@ function handler(sender) {
 const local = createServer(handler(true))
 const lan = tls ? createSecureServer(tls, handler(false)) : createServer(handler(false))
 if (tls) lan.on('tlsClientError', (error, socket) => {
-  log('warn', 'TLS handshake failed', { from: socket.remoteAddress, code: error.code })
+  const hint = /CERTIFICATE_UNKNOWN|UNKNOWN_CA/.test(error.code ?? '')
+    ? 'Open the LAN HTTPS page in the viewing browser and check certificate trust.'
+    : undefined
+  log('warn', 'TLS handshake failed', { from: socket.remoteAddress, code: error.code, lanOrigin, hint })
 })
 await Promise.all([
   new Promise((resolve, reject) => local.once('error', reject).listen(port, '127.0.0.1', resolve)),
@@ -346,6 +353,6 @@ console.log('Open on the Mac in Chrome: ' + senderOrigin)
 console.log('Open on the viewing device: ' + lanOrigin + '/')
 if (generatedTls) {
   console.log('Trust this public certificate on the viewing device: ' + generatedTls.certPath)
-  console.log('Certificate SHA-256: ' + generatedTls.fingerprint)
 }
-log('info', 'Ready for XRift pairing', { lanOrigin, stun: 'UDP ' + lanHost, allowedOrigins: [...originAllowlist] })
+if (certificateFingerprint) console.log('Certificate SHA-256: ' + certificateFingerprint)
+log('info', 'Ready for XRift pairing', { lanOrigin, certificateFingerprint, stun: 'UDP ' + lanHost, allowedOrigins: [...originAllowlist] })
