@@ -2,6 +2,27 @@
 
 同じLANにあるMacの画面を、自分のXRiftに表示するアイテムです。既定でHTTPSと個人用リンクを使います。共有するのは映像だけで、視聴は1端末です。
 
+## 構成
+
+```mermaid
+flowchart LR
+  subgraph sender[送信Mac]
+    senderPage["送信ページ（Chrome）<br/>http://127.0.0.1:8787"]
+    macServer["LANディスプレイのサーバー<br/>node mac/server.mjs"]
+    senderPage <-->|接続情報| macServer
+  end
+
+  subgraph viewer[XRiftを開く端末]
+    viewerPage["視聴ページ<br/>https://192.168.1.10:8787/（例）"]
+    xriftItem[XRift内のモニター]
+    viewerPage -->|個人用リンクをコピーしてPair| xriftItem
+  end
+
+  macServer -->|HTTPSで視聴ページを提供| viewerPage
+  macServer <-->|HTTPSで接続情報を交換| xriftItem
+  senderPage ==>|WebRTCで映像を直接送信| xriftItem
+```
+
 ## 普段の使い方
 
 1. 送信Macでサーバーを起動し、Chromeで `http://127.0.0.1:8787` を開きます。**共有する画面を選ぶ** でディスプレイかウィンドウを選びます。
