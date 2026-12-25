@@ -1,14 +1,15 @@
 import { Text } from '@react-three/drei'
 import { Interactable, TextInput, usePlacementState } from '@xrift/world-components'
 import { useEffect, useId, useState, useSyncExternalStore } from 'react'
-import { SRGBColorSpace, VideoTexture } from 'three'
+import { MathUtils, SRGBColorSpace, VideoTexture } from 'three'
 import { isPersonalLink, receiveScreen } from './receiveScreen'
 import { ScreenAdjustment } from './ScreenAdjustment'
-import { adjustScreenLayout, DEFAULT_LAYOUT, getScreenLayout, resetScreenLayout, subscribeScreenLayout } from './screenLayout'
+import { adjustScreenLayout, DEFAULT_LAYOUT, getScreenLayout, resetScreenLayout, subscribeScreenLayout, YAW_STEP_DEGREES } from './screenLayout'
 
 const WIDTH = 2.8
 const HEIGHT = 1.575
 const BOTTOM_BEZEL = 0.045
+const SCREEN_FACE_Z = 0.014
 const BUTTON_WIDTH = 0.82
 const BUTTON_HEIGHT = 0.2
 const CONTROL_BAR_HEIGHT = BUTTON_HEIGHT + 0.02
@@ -124,9 +125,10 @@ export function Item({ preview = false }: { preview?: boolean } = {}) {
   const scale = visibleFrame ? Math.min(WIDTH / visibleFrame.width, HEIGHT / visibleFrame.height) : 1
   const screenLayout = isPreview ? DEFAULT_LAYOUT : layout
   const screenScale = screenLayout.size / 10
+  const yaw = MathUtils.degToRad(screenLayout.yaw * YAW_STEP_DEGREES)
   return (
-    <group position={[screenLayout.x * MOVE_STEP, 1.32 + screenLayout.y * MOVE_STEP, screenLayout.z * MOVE_STEP]}>
-      <group scale={screenScale}>
+    <group position={[screenLayout.x * MOVE_STEP, 1.32 + screenLayout.y * MOVE_STEP, screenLayout.z * MOVE_STEP]} rotation-y={yaw}>
+      <group scale={screenScale} position-z={-SCREEN_FACE_Z * screenScale}>
         <mesh position={[0, (CONTROL_BAR_HEIGHT - BOTTOM_BEZEL) / 2, -0.04]}>
           <boxGeometry args={[WIDTH + 0.08, HEIGHT + CONTROL_BAR_HEIGHT + BOTTOM_BEZEL, 0.09]} />
           <meshBasicMaterial color="#283741" />
@@ -136,7 +138,7 @@ export function Item({ preview = false }: { preview?: boolean } = {}) {
           <meshBasicMaterial color="#0d151a" />
         </mesh>
         {visibleFrame ? (
-          <mesh position={[0, 0, 0.014]} scale={[visibleFrame.width * scale, visibleFrame.height * scale, 1]}>
+          <mesh position={[0, 0, SCREEN_FACE_Z]} scale={[visibleFrame.width * scale, visibleFrame.height * scale, 1]}>
             <planeGeometry args={[1, 1]} />
             <meshBasicMaterial map={visibleFrame.texture} toneMapped={false} />
           </mesh>
@@ -187,7 +189,7 @@ export function Item({ preview = false }: { preview?: boolean } = {}) {
             )}
             <group position={[FIRST_BUTTON_X + 2 * CONTROL_BUTTON_SPACING, 0, 0]}>
               <Interactable id={inputId + '-adjust'}
-                interactionText={adjusting ? 'スクリーンの調整を閉じる' : 'スクリーンの位置と大きさを調整する'}
+                interactionText={adjusting ? 'スクリーンの調整を閉じる' : 'スクリーンの位置・大きさ・向きを調整する'}
                 onInteract={() => setAdjusting((open) => !open)}>
                 <ButtonFace label={adjusting ? 'Done' : 'Adjust'} />
               </Interactable>
