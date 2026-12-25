@@ -3,3 +3,4 @@ dist/
 .xrift/
 .lan-display-personal-key
 .lan-display-tls/
+.DS_Store

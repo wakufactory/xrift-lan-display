@@ -3,7 +3,8 @@
     "distDir": "./dist",
     "buildCommand": "npm run build",
     "title": "LANディスプレイ",
-    "description": "同じLANにあるMacの画面を、ペアリングした端末に表示するモニターです。",
+    "description": "同じLANにあるMacの画面を、ペアリングした端末に表示するモニターです。画面転送はLANローカルで、自分しか見えません。共有するMacでサーバーを動かす必要があります。詳しくはgithubのREADMEをご覧ください。",
+    "thumbnailPath": "thumbnail.png",
     "permissions": {
       "allowedCodeRules": ["no-rtc-connection", "no-network-without-permission"]
     }
