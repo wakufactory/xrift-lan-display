@@ -207,7 +207,7 @@ startButton.onclick = async () => {
     const canRegister = Boolean(personalLink && parsed.protocol === 'https:')
     viewerCodeLabel.textContent = canRegister ? '初回登録コード' : '一時リンク用コード'
     viewerCodeHelp.textContent = canRegister
-      ? '初回だけ、視聴ページにこのコードを入力します。登録済みのブラウザでは個人用リンクがすぐに表示されます。'
+      ? '初回だけ、視聴ページにこのコードを入力します。登録済みのブラウザではペアリングリンクがすぐに表示されます。'
       : '視聴ページにこのコードを入力すると、今回の共有に使うリンクが表示されます。'
     pairing.hidden = false
     report('共有中。XRiftからの接続を待っています。')
@@ -234,6 +234,6 @@ copyButton.onclick = async () => {
 }
 copyPersonalButton.onclick = async () => {
   report(await copyInput(personalUrl)
-    ? '個人用リンクをコピーしました。'
+    ? 'ペアリングリンクをコピーしました。'
     : 'リンクを選択しました。端末のコピー操作でコピーしてください。')
 }
