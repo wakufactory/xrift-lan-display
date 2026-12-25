@@ -39,8 +39,8 @@ MacにLAN用IPv4アドレスが複数ある場合は、視聴端末と同じネ�
 
 ## 初回の設定
 
-1. **証明書を信頼する。** 初回起動で、MacのLAN IPに合わせた証明書が作られます。ターミナルに表示された公開証明書 `cert.pem` を視聴端末に移して信頼します。視聴端末がMacなら、「キーチェーンアクセス」に読み込み、SHA-256フィンガープリントを照合して、SSLを「常に信頼」に設定します。**秘密鍵 `key.pem` は送信Macに保管してください。** [Appleの証明書の手順](https://support.apple.com/ja-jp/guide/keychain-access/kyca11871/mac)
-2. **視聴するブラウザを登録する。** 送信Macで画面共有を始めます。視聴端末で、送信ページに表示された `https://<LAN IP>:8787/` を開き、**初回登録コード** の8桁を入力します。次回から同じブラウザでは、ページを開くだけで個人用リンクが表示されます。
+1. **視聴ページを開く。** 送信Macで画面共有を始めます。視聴端末のChromeで、送信ページに表示された `https://<LAN IP>:8787/` を開きます。証明書の警告が出た場合は、[証明書の設定](#証明書の設定)を参照してください。
+2. **視聴するブラウザを登録する。** 視聴ページで **初回登録コード** の8桁を入力します。次回から同じブラウザでは、ページを開くだけで個人用リンクが表示されます。
 3. **XRiftに接続する。** 視聴ページで **個人用リンクをコピー** を押します。XRiftでアイテムの **Pair** を押して貼り付けます。ローカルネットワークへのアクセスを求められたら許可します。
 
 送信時の画面選択で macOS の画面収録権限を求められたら、Chromeに許可してください。
@@ -50,7 +50,43 @@ MacにLAN用IPv4アドレスが複数ある場合は、視聴端末と同じネ�
 - **このブラウザの登録を解除** を押すと、視聴ページでの登録を解除します。次に取得する際は8桁コードが必要です。
 - XRiftの **Forget** を押すと、現在のXRiftタブが記憶しているリンクを消します。旧 `http://` リンクなどを入れ替えるときに使います。
 - 個人用リンクは、送信MacのLANアドレスと `.lan-display-personal-key` が同じ間は使い回せます。パスワードと同様に扱ってください。送信ページの **リンクを手動でコピー** からも取得できます。
-- 証明書は `.lan-display-tls/<LAN IP>/` に保存され、有効期間は365日です。有効期限を過ぎて送信サーバーの起動時にエラーが出た場合は、表示された証明書のディレクトリを別の場所に移し、再起動します。IP変更で新しい証明書が生成された場合も、視聴端末で新しい証明書を信頼します。
+
+## 証明書の設定
+
+### 警告から一時的に続行する
+
+既定では、初回起動時に送信MacのLAN IPに合わせた自己署名証明書を作ります。Chromeに「この接続ではプライバシーが保護されません」と出たら、送信ページと同じLANアドレスであることを確認し、**詳細設定** からそのアドレスに進むリンクを押します。これで証明書をインストールせずに使えます。視聴ページで続行したあと、同じChromeプロファイルでXRiftを開いてペアリングします。警告から続行できない場合や毎回の警告を避けたい場合は、以下の手順で証明書を登録します。 [自己署名証明書でのローカル接続例](https://developers.meta.com/vr/documentation/iwsdk/guides/02-testing-experience/)
+
+### Android版Chromeで使う証明書をインストールする
+
+Androidの **CA 証明書** として登録できるように、送信Macで `mkcert` を使ってローカルCAと、そのCAが発行したサーバー証明書を作ります。既定の `cert.pem` はサーバー証明書です。 [mkcertのモバイル端末向け手順](https://github.com/FiloSottile/mkcert#mobile-devices)
+
+1. 送信Macでこのリポジトリのディレクトリを開き、次のコマンドを実行します。`192.168.1.10` は実際の送信MacのLAN IPに置き換えてください。
+
+   ```sh
+   brew install mkcert
+   xrift_lan_ip=192.168.1.10
+   xrift_tls_dir="$PWD/.lan-display-tls/android"
+   mkdir -p "$xrift_tls_dir"
+   CAROOT="$xrift_tls_dir" mkcert -cert-file "$xrift_tls_dir/cert.pem" -key-file "$xrift_tls_dir/key.pem" "$xrift_lan_ip"
+   openssl x509 -in "$xrift_tls_dir/rootCA.pem" -outform DER -out "$xrift_tls_dir/rootCA.cer"
+   ```
+
+2. `.lan-display-tls/android/rootCA.cer` だけをAndroid端末にコピーします。秘密鍵の `rootCA-key.pem` と `key.pem` は送信Macに保管してください。
+3. Androidの **設定** → **セキュリティとプライバシー** → **セキュリティの詳細設定** → **暗号化と認証情報** → **証明書のインストール** → **CA 証明書** を開き、`rootCA.cer` を選びます。設定名は機種やAndroidのバージョンによって異なります。 [Androidの証明書設定](https://support.google.com/pixelphone/answer/2844832?hl=ja)
+4. 実行中のサーバーを停止し、同じターミナルで次のコマンドで起動します。Android版Chromeで視聴ページを開き、警告が出ずに表示されることを確認します。 [Chromeのローカル証明書の扱い](https://chromium.googlesource.com/chromium/src/+/main/net/data/ssl/chrome_root_store/faq.md#how-does-the-chrome-certificate-verifier-consider-local-trust-decisions)
+
+   ```sh
+   node mac/server.mjs --lan-ip "$xrift_lan_ip" --tls-cert "$xrift_tls_dir/cert.pem" --tls-key "$xrift_tls_dir/key.pem"
+   ```
+
+MacのLAN IPが変わったら、同じ `xrift_tls_dir` を使って新しいIPのサーバー証明書を発行します。同じCAを使っている間は、Androidへの再インストールは不要です。
+
+### macOSで既定の証明書を信頼する
+
+ターミナルに表示された公開証明書 `cert.pem` を視聴端末の「キーチェーンアクセス」に読み込みます。SHA-256フィンガープリントを照合して、SSLを「常に信頼」に設定します。秘密鍵 `key.pem` は送信Macに保管してください。 [Appleの証明書の手順](https://support.apple.com/ja-jp/guide/keychain-access/kyca11871/mac)
+
+既定の証明書は `.lan-display-tls/<LAN IP>/` に保存され、有効期間は365日です。有効期限が過ぎたら、ターミナルに表示された証明書のディレクトリを別の場所に移してサーバーを再起動します。IP変更でも新しい証明書が作られます。視聴端末で新しい証明書を信頼し直してください。
 
 ## スクリーンと画質
 
@@ -62,7 +98,7 @@ MacにLAN用IPv4アドレスが複数ある場合は、視聴端末と同じネ�
 
 | 表示とログ | 確認すること |
 | --- | --- |
-| 証明書エラー | 視聴端末で `https://<LAN IP>:8787/` を開き、今の送信Macの公開証明書が信頼されているか確認します。 |
+| 証明書エラー | XRiftを開いているChromeで視聴ページを直接開き、[警告から続行するか証明書を登録](#証明書の設定)してから、アイテムで再接続します。 |
 | `Invalid pairing URL` | 視聴ページの **個人用リンクをコピー** を使い、`#` 以降も含めて貼り付けます。個人用リンク対応前のアイテムが開かれている場合はXRiftを再読み込みします。 |
 | `Cannot reach Mac signaling server` | 同じLANに接続しているか、LANの端末間通信が許可されているか、XRiftにローカルネットワーク権限があるかを確認します。 |
 | `XRift origin denied` | ターミナルの `origin` を確認します。独自のXRiftオリジンなら `--origin https://…` を指定します。 |
