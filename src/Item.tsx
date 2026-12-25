@@ -17,9 +17,19 @@ const MOVE_STEP = 0.15
 const LAYOUT_LIMITS = { x: [-20, 20], y: [-5, 15], z: [-20, 20], size: [5, 20] } as const
 type Frame = { texture: VideoTexture; width: number; height: number }
 
-// Keep credentials in this tab's memory. XRift World Storage is readable by other players.
-let rememberedLink = ''
+const PERSONAL_LINK_STORAGE_KEY = 'xrift-lan-display:personal-link'
 const linkListeners = new Set<() => void>()
+let inMemoryLink: string | undefined
+
+function getRememberedLink() {
+  if (inMemoryLink !== undefined) return inMemoryLink
+  try {
+    const value = window.localStorage.getItem(PERSONAL_LINK_STORAGE_KEY)
+    return value && isPersonalLink(value) ? value : ''
+  } catch {
+    return ''
+  }
+}
 
 function subscribeLink(listener: () => void) {
   linkListeners.add(listener)
@@ -27,8 +37,14 @@ function subscribeLink(listener: () => void) {
 }
 
 function rememberLink(value: string) {
-  if (rememberedLink === value) return
-  rememberedLink = value
+  try {
+    if (value) window.localStorage.setItem(PERSONAL_LINK_STORAGE_KEY, value)
+    else window.localStorage.removeItem(PERSONAL_LINK_STORAGE_KEY)
+    inMemoryLink = undefined
+  } catch {
+    // Keep pairing usable for this tab when the browser blocks storage.
+    inMemoryLink = value
+  }
   linkListeners.forEach((listener) => listener())
 }
 
@@ -48,7 +64,7 @@ export function Item({ preview = false }: { preview?: boolean } = {}) {
   const { mode } = usePlacementState()
   const isPreview = preview || mode === 'preview'
   const inputId = useId()
-  const personalLink = useSyncExternalStore(subscribeLink, () => rememberedLink)
+  const personalLink = useSyncExternalStore(subscribeLink, getRememberedLink, () => '')
   const [pairing, setPairing] = useState('')
   const [status, setStatus] = useState(IDLE)
   const [frame, setFrame] = useState<Frame>()
@@ -146,7 +162,7 @@ export function Item({ preview = false }: { preview?: boolean } = {}) {
                   </Interactable>
                 </group>
                 <group position={[0.45, 0, 0]}>
-                  <Interactable id={inputId + '-forget'} interactionText="タブから個人用リンクを消す" onInteract={() => {
+                  <Interactable id={inputId + '-forget'} interactionText="このブラウザから個人用リンクを消す" onInteract={() => {
                     rememberLink('')
                     setStatus(IDLE)
                   }}>
